@@ -1,0 +1,10 @@
+# Optional: lets Render set everything up automatically ("New > Blueprint").
+# If you create the Web Service by hand in the dashboard you don't need this file.
+services:
+  - type: web
+    name: kq-booking-demo
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
