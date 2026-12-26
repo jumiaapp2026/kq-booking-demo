@@ -7,24 +7,51 @@
   var root=document.documentElement;
 
   var css=document.createElement("style");
+  var L="#kq-loader ";
+  var logoBg="url("+LOGO+") center/contain no-repeat";
   css.textContent=[
-    "@property --kq-sweep{syntax:'<angle>';inherits:false;initial-value:0deg}",
-    "#kq-loader{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);opacity:1;visibility:visible;transition:opacity .25s,visibility .25s}",
+    "#kq-loader{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);opacity:1;visibility:visible;transition:opacity .25s,visibility .25s}",
     "#kq-loader.kq-off{opacity:0;visibility:hidden;pointer-events:none}",
-    "#kq-loader .kq-mark{position:relative;width:96px;height:96px}",
-    "#kq-loader .kq-mark i{position:absolute;inset:0;background:url("+LOGO+") center/contain no-repeat}",
-    "#kq-loader .kq-ghost{opacity:.15}",
-    "#kq-loader .kq-fill{-webkit-mask-image:conic-gradient(#000 var(--kq-sweep),transparent 0);mask-image:conic-gradient(#000 var(--kq-sweep),transparent 0);animation:kq-draw 1.6s ease-in-out infinite!important}",
-    "@keyframes kq-draw{0%{--kq-sweep:0deg;opacity:1}65%,80%{--kq-sweep:360deg;opacity:1}100%{--kq-sweep:360deg;opacity:0}}",
-    "@media (prefers-reduced-motion:reduce){#kq-loader .kq-fill{-webkit-mask-image:none;mask-image:none;animation:kq-fade 2s ease-in-out infinite!important}}",
-    "@keyframes kq-fade{50%{opacity:.35}}"
+    "#kq-loader.kq-off *{animation-play-state:paused!important}",
+    L+".kq-stage{position:relative;width:220px;height:220px}",
+    L+"div,"+L+"i,"+L+"b,"+L+"svg{position:absolute;box-sizing:border-box;display:block}",
+    /* the orbit is drawn twice: far half behind the logo, near half in front */
+    L+".kq-half{inset:10px;transform:rotate(-18deg)}",
+    L+".kq-back{clip-path:inset(-50% -50% 50% -50%)}",
+    L+".kq-front{clip-path:inset(50% -50% -50% -50%)}",
+    L+".kq-scene{inset:0;transform:rotateX(70deg)}",
+    L+".kq-path{inset:0;border-radius:50%;border:2px dashed rgba(237,28,34,.28);animation:kq-turn 14s linear infinite!important}",
+    L+".kq-spin{inset:0;animation:kq-turn 2.4s cubic-bezier(.45,.15,.55,.85) infinite!important}",
+    L+".kq-trail{inset:-2px;border-radius:50%;background:conic-gradient(transparent 0 35%,rgba(237,28,34,.15) 60%,#ed1c22);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}",
+    L+"svg{width:44px;height:44px;left:50%;top:-20px;margin-left:-18px;fill:#ed1c22}",
+    /* logo sits in the middle of the orbit */
+    L+".kq-upright{left:50%;top:50%;width:96px;height:96px;margin:-48px}",
+    L+".kq-logo{inset:0;animation:kq-beat 2.4s ease-in-out infinite!important}",
+    L+".kq-logo i{inset:0;background:"+logoBg+"}",
+    /* light glinting across the logo, clipped to its shape */
+    L+".kq-logo b{inset:0;-webkit-mask:"+logoBg+";mask:"+logoBg+";overflow:hidden}",
+    L+".kq-logo b:after{content:'';position:absolute;top:-20%;bottom:-20%;width:34%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-20deg);animation:kq-glint 2.4s ease-in-out infinite}",
+    /* radar ripples */
+    L+".kq-ripple{left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid #ed1c22;opacity:0;animation:kq-ripple 2.4s ease-out infinite!important}",
+    L+".kq-ripple+.kq-ripple{animation-delay:1.2s!important}",
+    "@keyframes kq-turn{to{transform:rotate(360deg)}}",
+    "@keyframes kq-beat{0%,100%{transform:translateY(3px) scale(.95)}50%{transform:translateY(-5px) scale(1.05)}}",
+    "@keyframes kq-glint{0%,25%{transform:translateX(-160%) skewX(-20deg)}75%,100%{transform:translateX(420%) skewX(-20deg)}}",
+    "@keyframes kq-ripple{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.75);opacity:0}}",
+    "@keyframes kq-fade{50%{opacity:.35}}",
+    "@media (prefers-reduced-motion:reduce){"+L+"*,"+L+"b:after{animation:none!important}"+L+".kq-ripple,"+L+".kq-spin{display:none}"+L+".kq-logo{animation:kq-fade 2s ease-in-out infinite!important}}"
   ].join("");
 
   var box=document.createElement("div");
   box.id="kq-loader";
   box.setAttribute("role","status");
   box.setAttribute("aria-label","Loading");
-  box.innerHTML='<div class="kq-mark"><i class="kq-ghost"></i><i class="kq-fill"></i></div>';
+  function orbit(side){
+    return '<div class="kq-half kq-'+side+'"><div class="kq-scene"><i class="kq-path"></i><div class="kq-spin"><i class="kq-trail"></i>'+
+      '<svg viewBox="0 0 40 40"><path d="M38 20c0-1.6-2-2.6-4-2.6h-9L15 3h-4l5 14.4H8L4.5 13H2l2 7-2 7h2.5L8 22.6h8L11 37h4l10-14.4h9c2 0 4-1 4-2.6z"/></svg></div></div></div>';
+  }
+  box.innerHTML='<div class="kq-stage" aria-hidden="true"><i class="kq-ripple"></i><i class="kq-ripple"></i>'+
+    orbit("back")+'<div class="kq-upright"><div class="kq-logo"><i></i><b></b></div></div>'+orbit("front")+'</div>';
   root.appendChild(css);
   root.appendChild(box);
 
