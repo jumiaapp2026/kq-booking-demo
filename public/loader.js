@@ -12,18 +12,16 @@
     "#kq-loader{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);opacity:1;visibility:visible;transition:opacity .25s,visibility .25s}",
     "#kq-loader.kq-off{opacity:0;visibility:hidden;pointer-events:none}",
     "#kq-loader.kq-off *{animation-play-state:paused!important}",
-    L+".kq-stage{position:relative;width:240px;height:160px}",
-    L+"i,"+L+".kq-plane{position:absolute;display:block}",
-    L+".kq-logo{left:80px;top:0;width:80px;height:80px;background:url("+LOGO+") center/contain no-repeat}",
-    /* runway with centre markings that rush past */
-    L+".kq-runway{left:10px;right:10px;top:142px;height:3px;background:repeating-linear-gradient(90deg,#b9bcc2 0 14px,transparent 14px 24px);animation:kq-roll .4s linear infinite!important}",
-    L+".kq-plane{left:0;top:112px;width:52px;height:32px;opacity:0;animation:kq-takeoff 2.4s linear infinite!important}",
-    L+".kq-plane svg{display:block;width:52px;height:32px;fill:#ed1c22}",
-    L+".kq-plane i{right:46px;top:18px;width:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(237,28,34,.55))}",
-    "@keyframes kq-roll{to{background-position:-24px 0}}",
-    /* roll along the runway, lift the nose, climb away */
-    "@keyframes kq-takeoff{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}20%{transform:translate(18px,0) rotate(0)}45%{transform:translate(80px,0) rotate(0)}55%{transform:translate(112px,-6px) rotate(-18deg)}75%{transform:translate(152px,-38px) rotate(-28deg);opacity:1}100%{transform:translate(200px,-92px) rotate(-28deg);opacity:0}}",
-    "@media (prefers-reduced-motion:reduce){"+L+".kq-runway{animation:none!important}"+L+".kq-plane{animation:none!important;opacity:1;transform:translate(150px,-40px) rotate(-20deg)}"+L+".kq-logo{animation:kq-fade 2s ease-in-out infinite!important}}",
+    L+".kq-stage{position:relative;width:170px;height:170px}",
+    L+"i,"+L+".kq-orbit{position:absolute;display:block}",
+    L+".kq-logo{left:45px;top:45px;width:80px;height:80px;background:url("+LOGO+") center/contain no-repeat;animation:kq-beat 1.6s ease-in-out infinite!important}",
+    L+".kq-orbit{inset:15px;animation:kq-turn 2s linear infinite!important}",
+    /* faint contrail that follows the plane round */
+    L+".kq-trail{inset:-1.5px;border-radius:50%;background:conic-gradient(transparent 0 45%,rgba(237,28,34,.55));-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}",
+    L+"svg{position:absolute;left:50%;top:-16px;width:32px;height:32px;margin-left:-12px;fill:#ed1c22}",
+    "@keyframes kq-turn{to{transform:rotate(360deg)}}",
+    "@keyframes kq-beat{0%,100%{transform:scale(.94) rotate(-4deg)}50%{transform:scale(1.08) rotate(4deg)}}",
+    "@media (prefers-reduced-motion:reduce){"+L+".kq-stage .kq-orbit{animation:none!important}"+L+".kq-stage .kq-logo{animation:kq-fade 2s ease-in-out infinite!important}}",
     "@keyframes kq-fade{50%{opacity:.35}}"
   ].join("");
 
@@ -32,8 +30,8 @@
   box.className="kq-off";   /* starts hidden */
   box.setAttribute("role","status");
   box.setAttribute("aria-label","Loading");
-  box.innerHTML='<div class="kq-stage" aria-hidden="true"><i class="kq-logo"></i><i class="kq-runway"></i>'+
-    '<div class="kq-plane"><i></i><svg viewBox="0 0 52 32"><path d="M3 5h6l7 10h13l-8-9h6l14 9h5c3 0 5 2 5 4s-3 3-6 3H30l-9 9h-5l6-9H11c-3 0-5-2-6-5z"/></svg></div></div>';
+  box.innerHTML='<div class="kq-stage" aria-hidden="true"><i class="kq-logo"></i><div class="kq-orbit"><i class="kq-trail"></i>'+
+    '<svg viewBox="0 0 40 40"><path d="M38 20c0-1.6-2-2.6-4-2.6h-9L15 3h-4l5 14.4H8L4.5 13H2l2 7-2 7h2.5L8 22.6h8L11 37h4l10-14.4h9c2 0 4-1 4-2.6z"/></svg></div></div>';
   root.appendChild(css);
   root.appendChild(box);
 
