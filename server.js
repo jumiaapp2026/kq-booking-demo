@@ -12,6 +12,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const zlib = require("zlib");
 const engine = require("./lib/flights");
 const PORT = +process.env.PORT || 3000;
 const ROOT = __dirname;
@@ -44,8 +45,27 @@ function view(name) {
   if (!viewCache[name] || viewCache[name].m !== m) viewCache[name] = { m, html: fs.readFileSync(file, "utf8") };
   return viewCache[name].html;
 }
-function send(res, code, body, type, extra) {
-  res.writeHead(code, Object.assign({ "Content-Type": type || "text/plain; charset=utf-8", "Cache-Control": "no-store" }, extra || {}));
+/* ---------- compression ---------- */
+const packedCache = new Map();               /* only for content that rarely changes */
+function pack(body, enc, key) {
+  const hit = key && packedCache.get(key + enc);
+  if (hit && hit.body === body) return hit.out;
+  const out = enc === "br"
+    ? zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } })
+    : zlib.gzipSync(body, { level: 6 });
+  if (key) packedCache.set(key + enc, { body, out });
+  return out;
+}
+function send(res, code, body, type, extra, key) {
+  const headers = Object.assign({ "Content-Type": type || "text/plain; charset=utf-8", "Cache-Control": "no-store" }, extra || {});
+  const accepts = String(res.req.headers["accept-encoding"] || "");
+  const enc = /\bbr\b/.test(accepts) ? "br" : /\bgzip\b/.test(accepts) ? "gzip" : "";
+  if (enc && body && body.length > 1024 && /text|javascript|json|svg/.test(headers["Content-Type"])) {
+    body = pack(body, enc, key);
+    headers["Content-Encoding"] = enc;
+    headers["Vary"] = "Accept-Encoding";
+  }
+  res.writeHead(code, headers);
   res.end(body);
 }
 const json = (res, code, obj) => send(res, code, JSON.stringify(obj), MIME[".json"]);
@@ -182,7 +202,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
 
-    if (p === "/" || p === "/index.html") return send(res, 200, view("index.html"), MIME[".html"]);
+    if (p === "/" || p === "/index.html") return send(res, 200, view("index.html"), MIME[".html"], null, "index");
 
     if (p === "/flight-selection") {
       const s = searches.get(url.searchParams.get("id") || "");
@@ -200,7 +220,11 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith("/assets/")) {
       const file = path.normalize(path.join(PUBLIC, p.slice("/assets/".length)));
       if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return send(res, 404, "Not found");
-      return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream");
+      /* let the browser keep a copy and only re-download when the file changes */
+      const st = fs.statSync(file), tag = 'W/"' + st.size + "-" + Math.floor(st.mtimeMs) + '"';
+      const cache = { "Cache-Control": "no-cache", ETag: tag };
+      if (req.headers["if-none-match"] === tag) { res.writeHead(304, cache); return res.end(); }
+      return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] || "application/octet-stream", cache);
     }
 
     if (p === "/health") return json(res, 200, { ok: true, searches: searches.size });

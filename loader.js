@@ -1,5 +1,5 @@
 /* KQ loading animation. Include once, near the top of each page.
-   Shows while the page loads, during fetch() calls and when leaving the page.
+   Never covers the first page load. Shows during later fetch() calls and when leaving the page.
    Manual control: KQLoader.show() and KQLoader.hide() */
 (function(){
   "use strict";
@@ -8,54 +8,36 @@
 
   var css=document.createElement("style");
   var L="#kq-loader ";
-  var logoBg="url("+LOGO+") center/contain no-repeat";
   css.textContent=[
     "#kq-loader{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.94);opacity:1;visibility:visible;transition:opacity .25s,visibility .25s}",
     "#kq-loader.kq-off{opacity:0;visibility:hidden;pointer-events:none}",
     "#kq-loader.kq-off *{animation-play-state:paused!important}",
-    L+".kq-stage{position:relative;width:220px;height:220px}",
-    L+"div,"+L+"i,"+L+"b,"+L+"svg{position:absolute;box-sizing:border-box;display:block}",
-    /* the orbit is drawn twice: far half behind the logo, near half in front */
-    L+".kq-half{inset:10px;transform:rotate(-18deg)}",
-    L+".kq-back{clip-path:inset(-50% -50% 50% -50%)}",
-    L+".kq-front{clip-path:inset(50% -50% -50% -50%)}",
-    L+".kq-scene{inset:0;transform:rotateX(70deg)}",
-    L+".kq-path{inset:0;border-radius:50%;border:2px dashed rgba(237,28,34,.28);animation:kq-turn 14s linear infinite!important}",
-    L+".kq-spin{inset:0;animation:kq-turn 2.4s cubic-bezier(.45,.15,.55,.85) infinite!important}",
-    L+".kq-trail{inset:-2px;border-radius:50%;background:conic-gradient(transparent 0 35%,rgba(237,28,34,.15) 60%,#ed1c22);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}",
-    L+"svg{width:44px;height:44px;left:50%;top:-20px;margin-left:-18px;fill:#ed1c22}",
-    /* logo sits in the middle of the orbit */
-    L+".kq-upright{left:50%;top:50%;width:96px;height:96px;margin:-48px}",
-    L+".kq-logo{inset:0;animation:kq-beat 2.4s ease-in-out infinite!important}",
-    L+".kq-logo i{inset:0;background:"+logoBg+"}",
-    /* light glinting across the logo, clipped to its shape */
-    L+".kq-logo b{inset:0;-webkit-mask:"+logoBg+";mask:"+logoBg+";overflow:hidden}",
-    L+".kq-logo b:after{content:'';position:absolute;top:-20%;bottom:-20%;width:34%;left:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-20deg);animation:kq-glint 2.4s ease-in-out infinite}",
-    /* radar ripples */
-    L+".kq-ripple{left:50%;top:50%;width:120px;height:120px;margin:-60px;border-radius:50%;border:1.5px solid #ed1c22;opacity:0;animation:kq-ripple 2.4s ease-out infinite!important}",
-    L+".kq-ripple+.kq-ripple{animation-delay:1.2s!important}",
-    "@keyframes kq-turn{to{transform:rotate(360deg)}}",
-    "@keyframes kq-beat{0%,100%{transform:translateY(3px) scale(.95)}50%{transform:translateY(-5px) scale(1.05)}}",
-    "@keyframes kq-glint{0%,25%{transform:translateX(-160%) skewX(-20deg)}75%,100%{transform:translateX(420%) skewX(-20deg)}}",
-    "@keyframes kq-ripple{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.75);opacity:0}}",
-    "@keyframes kq-fade{50%{opacity:.35}}",
-    "@media (prefers-reduced-motion:reduce){"+L+"*,"+L+"b:after{animation:none!important}"+L+".kq-ripple,"+L+".kq-spin{display:none}"+L+".kq-logo{animation:kq-fade 2s ease-in-out infinite!important}}"
+    L+".kq-stage{position:relative;width:240px;height:160px}",
+    L+"i,"+L+".kq-plane{position:absolute;display:block}",
+    L+".kq-logo{left:80px;top:0;width:80px;height:80px;background:url("+LOGO+") center/contain no-repeat}",
+    /* runway with centre markings that rush past */
+    L+".kq-runway{left:10px;right:10px;top:142px;height:3px;background:repeating-linear-gradient(90deg,#b9bcc2 0 14px,transparent 14px 24px);animation:kq-roll .4s linear infinite!important}",
+    L+".kq-plane{left:0;top:112px;width:52px;height:32px;opacity:0;animation:kq-takeoff 2.4s linear infinite!important}",
+    L+".kq-plane svg{display:block;width:52px;height:32px;fill:#ed1c22}",
+    L+".kq-plane i{right:46px;top:18px;width:34px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(237,28,34,.55))}",
+    "@keyframes kq-roll{to{background-position:-24px 0}}",
+    /* roll along the runway, lift the nose, climb away */
+    "@keyframes kq-takeoff{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}20%{transform:translate(18px,0) rotate(0)}45%{transform:translate(80px,0) rotate(0)}55%{transform:translate(112px,-6px) rotate(-18deg)}75%{transform:translate(152px,-38px) rotate(-28deg);opacity:1}100%{transform:translate(200px,-92px) rotate(-28deg);opacity:0}}",
+    "@media (prefers-reduced-motion:reduce){"+L+".kq-runway{animation:none!important}"+L+".kq-plane{animation:none!important;opacity:1;transform:translate(150px,-40px) rotate(-20deg)}"+L+".kq-logo{animation:kq-fade 2s ease-in-out infinite!important}}",
+    "@keyframes kq-fade{50%{opacity:.35}}"
   ].join("");
 
   var box=document.createElement("div");
   box.id="kq-loader";
+  box.className="kq-off";   /* starts hidden */
   box.setAttribute("role","status");
   box.setAttribute("aria-label","Loading");
-  function orbit(side){
-    return '<div class="kq-half kq-'+side+'"><div class="kq-scene"><i class="kq-path"></i><div class="kq-spin"><i class="kq-trail"></i>'+
-      '<svg viewBox="0 0 40 40"><path d="M38 20c0-1.6-2-2.6-4-2.6h-9L15 3h-4l5 14.4H8L4.5 13H2l2 7-2 7h2.5L8 22.6h8L11 37h4l10-14.4h9c2 0 4-1 4-2.6z"/></svg></div></div></div>';
-  }
-  box.innerHTML='<div class="kq-stage" aria-hidden="true"><i class="kq-ripple"></i><i class="kq-ripple"></i>'+
-    orbit("back")+'<div class="kq-upright"><div class="kq-logo"><i></i><b></b></div></div>'+orbit("front")+'</div>';
+  box.innerHTML='<div class="kq-stage" aria-hidden="true"><i class="kq-logo"></i><i class="kq-runway"></i>'+
+    '<div class="kq-plane"><i></i><svg viewBox="0 0 52 32"><path d="M3 5h6l7 10h13l-8-9h6l14 9h5c3 0 5 2 5 4s-3 3-6 3H30l-9 9h-5l6-9H11c-3 0-5-2-6-5z"/></svg></div></div>';
   root.appendChild(css);
   root.appendChild(box);
 
-  var pageBusy=true, leaving=false, manual=false, requests=0, delay=null, safety=null;
+  var pageBusy=false, leaving=false, manual=false, requests=0, delay=null, safety=null;
   function paint(on){ box.classList.toggle("kq-off",!on); }
   function update(){
     if(pageBusy||leaving||manual){ clearTimeout(delay); delay=null; paint(true); return; }
@@ -66,18 +48,6 @@
     }
     clearTimeout(delay); delay=null; paint(false);
   }
-
-  /* first page load; booking pages also wait until their scripts add "kq-ready" */
-  function loaded(){
-    var needsReady=/^\/(flight-selection|traveler)/.test(location.pathname);
-    (function wait(n){
-      if(needsReady && !root.classList.contains("kq-ready") && n<100) return setTimeout(function(){wait(n+1);},100);
-      pageBusy=false; update();
-    })(0);
-  }
-  /* don't wait for every picture and tracker: the page is usable once it has been read */
-  if(document.readyState!=="loading") loaded(); else document.addEventListener("DOMContentLoaded",loaded);
-  setTimeout(function(){ pageBusy=false; update(); },15000);   /* never stay stuck */
 
   /* server requests */
   if(window.fetch){
