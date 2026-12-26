@@ -75,7 +75,8 @@
       pageBusy=false; update();
     })(0);
   }
-  if(document.readyState==="complete") loaded(); else window.addEventListener("load",loaded);
+  /* don't wait for every picture and tracker: the page is usable once it has been read */
+  if(document.readyState!=="loading") loaded(); else document.addEventListener("DOMContentLoaded",loaded);
   setTimeout(function(){ pageBusy=false; update(); },15000);   /* never stay stuck */
 
   /* server requests */
